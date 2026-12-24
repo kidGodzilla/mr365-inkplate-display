@@ -87,7 +87,6 @@ RTC_DATA_ATTR int bootCount = 0;
 #define uS_TO_S_FACTOR 1000000
 unsigned long lastMillis;
 unsigned long lastMillis2;
-byte touchPadPin = PAD1;
 
 int battery_is_below_threshold = 0;
 float battery_threshold = 20.0;
@@ -112,14 +111,10 @@ Network network;
 void setup() {
     display.begin();
     Serial.begin(115200);
-    display.frontlight(0);
+    display.frontlight.setState(false);
     display.setRotation(rotation);
     
-    // Setup mcp interrupts
-    display.pinModeInternal(MCP23017_INT_ADDR, display.mcpRegsInt, touchPadPin, INPUT);
-    display.setIntOutput(1, false, false, HIGH);
-    display.setIntPin(touchPadPin, RISING);
-    if (!display.tsInit(true)) Serial.println("Touchscreen init failed!");
+    if (!display.touchscreen.init(true)) Serial.println("Touchscreen init failed!");
     
     action = 0;
     ++bootCount;
@@ -131,7 +126,7 @@ void setup() {
 void readBattery() {
     String charging = " ";
     float battery_percent = 0.0;
-    int powered = display.readPowerGood();
+    int powered = display.pmic.readPowerGood();
     float voltage = display.readBattery();
     float temp = display.readTemperature();
     voltstr = String(voltage, 1);
@@ -154,7 +149,7 @@ void readBattery() {
     rect02_b_x = 774 + (battery_percent / 4); // Dynamic icon "fill" width 774-799
     if (battery_percent >= 100.0) battery_percent = 100.0;
     if (battery_percent < 0.0) battery_percent = 0.0;
-    if (String(powered) == "255") charging = "+";
+    if (powered == 255) charging = "+";
     if (battery_percent == 100) charging = "";
     text0_content = charging + String(battery_percent, 0) + "%";
 
@@ -224,7 +219,7 @@ void sleepOrDont() {
       Serial.println("Touchscreen disabled for 10 minutes");
 
       // Deep sleep
-      display.tsShutdown();
+      display.touchscreen.shutdown();
       rtc_gpio_isolate(GPIO_NUM_12);
       esp_sleep_enable_timer_wakeup(TIME_TO_SLEEP * uS_TO_S_FACTOR);
       esp_sleep_enable_ext0_wakeup(GPIO_NUM_36, 0);
@@ -279,21 +274,21 @@ void keysEvents() {
     // Portrait
     if (rotation == 1 || rotation == 3) {
       // Instant Reservation Press
-      if (display.touchInArea(500, 772, 245, 100) && show_reserve_btn == 1) {
+      if (display.touchscreen.touchInArea(500, 772, 245, 100) && show_reserve_btn == 1) {
           Serial.println("Instant Reservation Pressed");
           resetText();
           action = 1; // Instant Reservation
           getDisplayData();
       }
       // End Early Press
-      if (display.touchInArea(500, 900, 245, 100) && show_end_btn == 1) {
+      if (display.touchscreen.touchInArea(500, 900, 245, 100) && show_end_btn == 1) {
           Serial.println("End Early Pressed");
           resetText();
           action = 2; // End early
           getDisplayData();
       }
       // Extend Meeting Press
-      if (display.touchInArea(500, 782, 245, 100) && show_extend_btn == 1) {
+      if (display.touchscreen.touchInArea(500, 782, 245, 100) && show_extend_btn == 1) {
           Serial.println("Extend Meeting Pressed");
           resetText();
           action = 3; // Extend Meeting
@@ -302,21 +297,21 @@ void keysEvents() {
      
     } else { // Landscape
       // Instant Reservation Press
-      if (display.touchInArea(770, 185, 245, 100) && show_reserve_btn == 1) {
+      if (display.touchscreen.touchInArea(770, 185, 245, 100) && show_reserve_btn == 1) {
           Serial.println("Instant Reservation Pressed");
           resetText();
           action = 1; // Instant Reservation
           getDisplayData();
       }
       // End Early Press
-      if (display.touchInArea(770, 400, 245, 100) && show_end_btn == 1) {
+      if (display.touchscreen.touchInArea(770, 400, 245, 100) && show_end_btn == 1) {
           Serial.println("End Early Pressed");
           resetText();
           action = 2; // End early
           getDisplayData();
       }
       // Extend Meeting Press
-      if (display.touchInArea(770, 292, 245, 100) && show_extend_btn == 1) {
+      if (display.touchscreen.touchInArea(770, 292, 245, 100) && show_extend_btn == 1) {
           Serial.println("Extend Meeting Pressed");
           resetText();
           action = 3; // Extend Meeting
