@@ -400,7 +400,7 @@ void mainDraw() {
     }
 
     if (please_wait == 0) {
-        display.drawBitmap3Bit(bitmap0_x, bitmap0_y, bitmap0_content, bitmap0_w, bitmap0_h);
+        display.image.drawBitmap3Bit(bitmap0_x, bitmap0_y, bitmap0_content, bitmap0_w, bitmap0_h);
     }
     
     display.setFont(text5_font);
